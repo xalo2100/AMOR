@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Glowing VIP Star Crown & Diamond Vector -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M54,26 L60,38 L73,34 L66,46 L78,54 L65,60 L70,74 L54,66 L38,74 L43,60 L30,54 L42,46 L35,34 L48,38 Z" />
+    <path
+        android:fillColor="#FFE082"
+        android:pathData="M54,30 L58,40 L69,37 L63,47 L73,54 L62,59 L66,70 L54,63 L42,70 L46,59 L35,54 L45,47 L39,37 L50,40 Z" />
+    <path
+        android:fillColor="#FFE91E63"
+        android:pathData="M54,36 L56,43 L63,41 L59,48 L66,54 L59,58 L62,65 L54,60 L46,65 L49,58 L42,54 L49,48 L45,41 L52,43 Z" />
+    <!-- Diamond Emblem Center -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,46 L59,54 L54,62 L49,54 Z" />
+</vector>

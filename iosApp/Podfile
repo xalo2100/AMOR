@@ -1,0 +1,7 @@
+target 'iosApp' do
+  use_frameworks!
+  platform :ios, '15.0'
+  
+  # Kotlin Multiplatform Shared Framework
+  # pod 'shared', :path => '../shared'
+end

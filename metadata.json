@@ -1,0 +1,6 @@
+{
+  "name": "FansClub VIP",
+  "description": "Plataforma de creadores y chat VIP con IA y seres humanos. Vende fotos exclusivas, monetiza tu contenido y comparte tus redes sociales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
