@@ -14,9 +14,25 @@
                 android:endX="108"
                 android:endY="108"
                 android:type="linear">
-                <item android:color="#FF111827" android:offset="0.0" />
-                <item android:color="#FF31102B" android:offset="0.5" />
-                <item android:color="#FF0F051D" android:offset="1.0" />
+                <item android:color="#FF160524" android:offset="0.0" />
+                <item android:color="#FF380B2D" android:offset="0.45" />
+                <item android:color="#FF1A0629" android:offset="0.8" />
+                <item android:color="#FF0B0214" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle luxury glow circle behind foreground icon -->
+    <path
+        android:pathData="M54,20 A34,34 0 1,0 54,88 A34,34 0 1,0 54,20 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="34"
+                android:type="radial">
+                <item android:color="#55E91E63" android:offset="0.0" />
+                <item android:color="#229C27B0" android:offset="0.6" />
+                <item android:color="#00000000" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
