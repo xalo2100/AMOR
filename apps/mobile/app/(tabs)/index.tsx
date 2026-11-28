@@ -87,6 +87,14 @@ export default function Inicio() {
 
       {!hasSecondParent && activeFamily && <InviteCard familyId={activeFamily.id} />}
 
+      <Card style={{ borderColor: colors.accent, backgroundColor: colors.accentSoft }}>
+        <H2>Asistente de tono</H2>
+        <Body style={{ marginTop: 4, marginBottom: 12 }}>
+          ¿Un mensaje difícil? Te ayudo a decirlo claro y sin conflicto, pensando en los niños.
+        </Body>
+        <Button title="Reformular un mensaje" variant="secondary" onPress={() => router.push('/asistente')} />
+      </Card>
+
       {isAdmin && (
         <Card style={{ borderColor: colors.info, backgroundColor: colors.infoSoft }}>
           <H2>Panel de administración</H2>
