@@ -1,18 +1,31 @@
-*.iml
-.gradle
-.kotlin
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+# deps
+node_modules/
+.pnp.*
+
+# expo
+.expo/
+dist/
+web-build/
+apps/mobile/web-build/
+*.orig.*
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+
+# env / secrets
 .env
-debug.keystore
+.env.local
+.env.*.local
+!.env.example
+
+# supabase local
+supabase/.branches/
+supabase/.temp/
+**/supabase/.env
+
+# os / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+*.tsbuildinfo
