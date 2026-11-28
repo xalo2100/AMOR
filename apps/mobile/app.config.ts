@@ -20,6 +20,10 @@ const config: ExpoConfig = {
     package: 'app.amor.coparentalidad',
     adaptiveIcon: { backgroundColor: '#FFF7F2' },
   },
+  web: {
+    bundler: 'metro',
+    output: 'single', // SPA: un index.html para la vista de pruebas en Vercel
+  },
   plugins: ['expo-router', 'expo-secure-store', 'expo-image-picker'],
   experiments: { typedRoutes: true },
   extra: {

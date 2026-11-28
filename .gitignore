@@ -6,6 +6,7 @@ node_modules/
 .expo/
 dist/
 web-build/
+apps/mobile/web-build/
 *.orig.*
 apps/mobile/.expo/
 apps/mobile/ios/
