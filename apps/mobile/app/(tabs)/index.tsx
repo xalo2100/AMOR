@@ -1,9 +1,11 @@
 import React from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Badge, Body, Button, Card, H2, Muted, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useActiveFamily } from '@/features/family/ActiveFamilyContext';
 import { useMembers } from '@/features/family/api';
+import { useIsPlatformAdmin } from '@/features/admin/api';
 import { CreateFamilyCard } from '@/features/family/CreateFamilyCard';
 import { InviteCard } from '@/features/family/InviteCard';
 import { colors, spacing } from '@/theme';
@@ -17,8 +19,10 @@ const MODE_LABEL: Record<string, string> = {
 
 export default function Inicio() {
   const { signOut } = useAuth();
+  const router = useRouter();
   const { activeFamily, families, loading } = useActiveFamily();
   const { data: members = [] } = useMembers(activeFamily?.id);
+  const { data: isAdmin } = useIsPlatformAdmin();
 
   if (loading) {
     return (
@@ -36,6 +40,9 @@ export default function Inicio() {
           Empecemos creando tu familia.
         </Body>
         <CreateFamilyCard />
+        {isAdmin && (
+          <Button title="Abrir panel de administración" variant="secondary" onPress={() => router.push('/admin')} />
+        )}
       </ScrollView>
     );
   }
@@ -79,6 +86,16 @@ export default function Inicio() {
       </Card>
 
       {!hasSecondParent && activeFamily && <InviteCard familyId={activeFamily.id} />}
+
+      {isAdmin && (
+        <Card style={{ borderColor: colors.info, backgroundColor: colors.infoSoft }}>
+          <H2>Panel de administración</H2>
+          <Body style={{ marginTop: 4, marginBottom: 12 }}>
+            Tienes acceso de superadministrador: usuarios, permisos y configuración del sistema.
+          </Body>
+          <Button title="Abrir panel" onPress={() => router.push('/admin')} />
+        </Card>
+      )}
 
       <View style={{ height: spacing.xl }} />
       <Button title="Cerrar sesión" variant="ghost" onPress={signOut} />
