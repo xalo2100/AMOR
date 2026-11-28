@@ -27,8 +27,13 @@ const config: ExpoConfig = {
   plugins: ['expo-router', 'expo-secure-store', 'expo-image-picker'],
   experiments: { typedRoutes: true },
   extra: {
-    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    // Fallback al proyecto Supabase en la nube (anon key = pública por diseño,
+    // protegida por RLS). En local, .env la sobrescribe para apuntar al stack local.
+    supabaseUrl:
+      process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://fztzceqgkhanlpyagchu.supabase.co',
+    supabaseAnonKey:
+      process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6dHpjZXFna2hhbmxweWFnY2h1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NzI3NDksImV4cCI6MjExMTQ0ODc0OX0.hSkJECxd0aEiS8Atl_CzDRE4oZjAYbu8h62avMHIee0',
     defaultCountry: process.env.EXPO_PUBLIC_DEFAULT_COUNTRY ?? 'CL',
     defaultCurrency: process.env.EXPO_PUBLIC_DEFAULT_CURRENCY ?? 'CLP',
     defaultTimezone:
