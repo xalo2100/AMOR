@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,6 +13,7 @@ import { useAuth } from '@/features/auth/AuthContext';
 import { colors, radius, spacing } from '@/theme';
 
 type Mode = 'password' | 'otp';
+type Msg = { type: 'error' | 'info'; text: string } | null;
 
 export default function Login() {
   const {
@@ -33,26 +33,27 @@ export default function Login() {
   const [code, setCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
 
   const done = () => router.replace('/(tabs)');
+  const err = (text: string) => setMsg({ type: 'error', text });
+  const info = (text: string) => setMsg({ type: 'info', text });
 
   const submitPassword = async () => {
-    if (!email.includes('@')) return Alert.alert('Correo inválido', 'Ingresa un correo válido.');
-    if (password.length < 6) return Alert.alert('Contraseña corta', 'Mínimo 6 caracteres.');
+    setMsg(null);
+    if (!email.includes('@')) return err('Ingresa un correo válido.');
+    if (password.length < 6) return err('La contraseña debe tener al menos 6 caracteres.');
     setLoading(true);
     try {
       if (isSignUp) {
         if (!displayName.trim()) {
           setLoading(false);
-          return Alert.alert('Falta tu nombre', 'Ingresa tu nombre.');
+          return err('Ingresa tu nombre.');
         }
         const { needsConfirmation } = await signUpWithPassword(email, password, displayName);
         if (needsConfirmation) {
-          Alert.alert(
-            'Confirma tu correo',
-            'Te enviamos un enlace de confirmación. Ábrelo y luego inicia sesión.',
-          );
           setIsSignUp(false);
+          info('Cuenta creada. Te enviamos un correo para confirmar; ábrelo y luego inicia sesión. (Si no llega, avísanos para activar el envío de correos.)');
         } else {
           done();
         }
@@ -61,45 +62,58 @@ export default function Login() {
         done();
       }
     } catch (e: any) {
-      Alert.alert('No se pudo', e.message ?? 'Revisa tus datos e intenta otra vez.');
+      const m = e?.message ?? '';
+      if (/invalid login credentials/i.test(m))
+        err('Correo o contraseña incorrectos. ¿Aún no tienes cuenta? Crea una.');
+      else if (/email not confirmed/i.test(m))
+        err('Tu correo aún no está confirmado. Revisa tu bandeja o usa "Entrar con código".');
+      else if (/user already registered/i.test(m))
+        err('Ese correo ya tiene cuenta. Inicia sesión en vez de crearla.');
+      else err(m || 'No se pudo. Intenta de nuevo.');
     } finally {
       setLoading(false);
     }
   };
 
   const google = async () => {
+    setMsg(null);
     setLoading(true);
     try {
       await signInWithGoogle();
-      // En web, el navegador redirige; en nativo, al volver ya hay sesión.
       if (Platform.OS !== 'web') done();
     } catch (e: any) {
-      Alert.alert('Google', e.message ?? 'No se pudo iniciar sesión con Google.');
+      err(e?.message ?? 'No se pudo iniciar sesión con Google.');
     } finally {
       setLoading(false);
     }
   };
 
   const sendOtp = async () => {
-    if (!email.includes('@')) return Alert.alert('Correo inválido', 'Ingresa un correo válido.');
+    setMsg(null);
+    if (!email.includes('@')) return err('Ingresa un correo válido.');
     setLoading(true);
     try {
       await signInWithOtp(email);
       setOtpSent(true);
+      info('Te enviamos un código de 6 dígitos a ' + email + '.');
     } catch (e: any) {
-      Alert.alert('Error', e.message);
+      const m = e?.message ?? '';
+      if (/rate limit|too many|seconds/i.test(m))
+        err('Demasiados intentos de correo. Espera un momento y vuelve a intentar (o usa contraseña).');
+      else err(m || 'No se pudo enviar el código.');
     } finally {
       setLoading(false);
     }
   };
 
   const verify = async () => {
+    setMsg(null);
     setLoading(true);
     try {
       await verifyOtp(email, code);
       done();
     } catch (e: any) {
-      Alert.alert('Código incorrecto', e.message);
+      err(e?.message ?? 'Código incorrecto o vencido.');
     } finally {
       setLoading(false);
     }
@@ -118,6 +132,8 @@ export default function Login() {
             haciéndose cargo.
           </Body>
         </View>
+
+        {msg && <Banner msg={msg} />}
 
         {mode === 'password' ? (
           <>
@@ -147,15 +163,14 @@ export default function Login() {
             <Button
               title={isSignUp ? 'Ya tengo cuenta' : 'Crear una cuenta nueva'}
               variant="ghost"
-              onPress={() => setIsSignUp((v) => !v)}
+              onPress={() => { setIsSignUp((v) => !v); setMsg(null); }}
             />
 
             <Divider />
-
             <GoogleButton onPress={google} loading={loading} />
 
             <View style={{ height: spacing.md }} />
-            <Pressable onPress={() => setMode('otp')}>
+            <Pressable onPress={() => { setMode('otp'); setMsg(null); }}>
               <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '600' }}>
                 Entrar con código por correo
               </Text>
@@ -190,7 +205,7 @@ export default function Login() {
               </>
             )}
             <View style={{ height: spacing.md }} />
-            <Pressable onPress={() => { setMode('password'); setOtpSent(false); }}>
+            <Pressable onPress={() => { setMode('password'); setOtpSent(false); setMsg(null); }}>
               <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '600' }}>
                 Volver a correo y contraseña
               </Text>
@@ -199,6 +214,26 @@ export default function Login() {
         )}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function Banner({ msg }: { msg: { type: 'error' | 'info'; text: string } }) {
+  const isErr = msg.type === 'error';
+  return (
+    <View
+      style={{
+        backgroundColor: isErr ? colors.warningSoft : colors.accentSoft,
+        borderColor: isErr ? colors.warning : colors.accent,
+        borderWidth: 1,
+        borderRadius: radius.md,
+        padding: spacing.md,
+        marginBottom: spacing.md,
+      }}
+    >
+      <Text style={{ color: isErr ? colors.warning : colors.accent, fontWeight: '600' }}>
+        {msg.text}
+      </Text>
+    </View>
   );
 }
 
