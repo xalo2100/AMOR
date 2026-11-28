@@ -61,8 +61,10 @@ npm run mobile               # luego escanea el QR con Expo Go
 **Emails/OTP en desarrollo:** se capturan en **Inbucket** → http://127.0.0.1:54324
 (ahí ves el código de 6 dígitos del login y de las invitaciones).
 
-**Deep link de invitación:** `amor://invitacion/<token>`. En producción se mapea a
-`https://amor.app/invitacion/<token>` (configurar universal/app links).
+**Deep link de invitación:** la app genera la URL de pruebas con Expo
+(`Linking.createURL`): en Expo Go sale un `exp://…/invitacion/<token>` y en la app
+instalada `amor://invitacion/<token>`. Aún **sin dominio real** — cuando se defina
+el nombre/dominio se mapea a universal/app links.
 
 ## Fases siguientes (modelo de datos ya preparado)
 

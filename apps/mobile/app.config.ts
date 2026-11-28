@@ -29,7 +29,6 @@ const config: ExpoConfig = {
     defaultCurrency: process.env.EXPO_PUBLIC_DEFAULT_CURRENCY ?? 'CLP',
     defaultTimezone:
       process.env.EXPO_PUBLIC_DEFAULT_TIMEZONE ?? 'America/Santiago',
-    magiclinkHost: process.env.EXPO_PUBLIC_MAGICLINK_HOST ?? 'amor.app',
   },
 };
 

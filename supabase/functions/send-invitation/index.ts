@@ -15,7 +15,8 @@ type Payload = {
   invited_role?: "progenitor_a" | "progenitor_b" | "tercero_autorizado";
 };
 
-const APP_HOST = Deno.env.get("MAGICLINK_HOST") ?? "amor.app";
+// Scheme de la app para el deep link (sin dominio real todavía).
+const APP_SCHEME = Deno.env.get("APP_SCHEME") ?? "amor";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
 
   if (error) return json({ error: error.message }, 400);
 
-  const magicLink = `https://${APP_HOST}/invitacion/${inv.token}`;
+  const magicLink = `${APP_SCHEME}://invitacion/${inv.token}`;
   const text = encodeURIComponent(
     `Te invito a AMOR para organizar juntos lo de nuestros hijos 💙. ` +
       `Entra aquí: ${magicLink}`,

@@ -1,5 +1,6 @@
 // Acceso a datos de familia y membresía.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
 import { supabase } from '@/lib/supabase';
 import type { Family, Member, RelationshipMode } from '@amor/types';
 
@@ -88,10 +89,9 @@ export function useCreateInvitation() {
         .single();
       if (error) throw error;
 
-      const host =
-        (require('expo-constants').default.expoConfig?.extra?.magiclinkHost as string) ??
-        'amor.app';
-      const magicLink = `https://${host}/invitacion/${data.token}`;
+      // URL de pruebas que genera Expo (en Expo Go: exp://…; app instalada: amor://…).
+      // Sin dominios reales todavía.
+      const magicLink = Linking.createURL(`/invitacion/${data.token}`);
       const text =
         'Te invito a AMOR para organizar juntos lo de nuestros hijos 💙. Entra aquí: ' +
         magicLink;

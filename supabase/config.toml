@@ -33,7 +33,7 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "amor://"
-additional_redirect_urls = ["amor://", "https://amor.app"]
+additional_redirect_urls = ["amor://"]
 jwt_expiry = 3600
 enable_signup = true
 
