@@ -33,15 +33,25 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "amor://"
-additional_redirect_urls = ["amor://"]
+additional_redirect_urls = ["amor://", "https://amor-nine-eta.vercel.app"]
 jwt_expiry = 3600
 enable_signup = true
 
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
-enable_confirmations = true
-# OTP + magic link para invitados sin cuenta completa.
+# Para que correo+contraseña entre sin fricción en pruebas, dejar en false.
+# Con SMTP propio (Resend) se puede volver a true para confirmar el correo.
+enable_confirmations = false
+
+# Inicio de sesión con Google (OAuth). Las credenciales van por variables de
+# entorno; NUNCA en el repo. En el proyecto en la nube se habilita en:
+# Authentication -> Providers -> Google.
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
+redirect_uri = ""  # usa el callback por defecto de Supabase
 
 [edge_runtime]
 enabled = true
