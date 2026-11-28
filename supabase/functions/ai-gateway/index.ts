@@ -21,7 +21,15 @@ const CORS = {
 
 // noTrain = el proveedor NO usa los datos de la API para entrenar.
 // Para contenido de usuarios se usan SOLO proveedores noTrain (modo privacidad).
-type Provider = { name: string; url: string; keyEnv: string; model: string; noTrain: boolean };
+// extraBody = campos extra que se agregan al cuerpo de la petición.
+type Provider = {
+  name: string;
+  url: string;
+  keyEnv: string;
+  model: string;
+  noTrain: boolean;
+  extraBody?: Record<string, unknown>;
+};
 
 const PROVIDERS: Provider[] = [
   {
@@ -36,8 +44,10 @@ const PROVIDERS: Provider[] = [
     url: 'https://openrouter.ai/api/v1/chat/completions',
     keyEnv: 'OPENROUTER_API_KEY',
     model: Deno.env.get('OPENROUTER_MODEL') ?? 'meta-llama/llama-3.3-70b-instruct:free',
-    // Marca noTrain solo si en tu cuenta OpenRouter desactivaste el logging/entrenamiento.
-    noTrain: Deno.env.get('OPENROUTER_NOTRAIN') === 'true',
+    // Forzamos enrutado SOLO a proveedores que no recolectan/entrenan con datos.
+    // Por eso lo tratamos como noTrain (salvo que explícitamente se apague).
+    noTrain: Deno.env.get('OPENROUTER_NOTRAIN') !== 'false',
+    extraBody: { provider: { data_collection: 'deny' } },
   },
   {
     name: 'nvidia',
@@ -134,6 +144,7 @@ Deno.serve(async (req) => {
           messages,
           temperature: 0.4,
           max_tokens: 800,
+          ...(p.extraBody ?? {}),
         }),
       });
       if (!res.ok) {
