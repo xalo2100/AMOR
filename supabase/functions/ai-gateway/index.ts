@@ -1,16 +1,13 @@
 // Edge Function: ai-gateway
-// Puerta de enlace a LLMs GRATUITOS, con fallback entre proveedores.
-// Las API keys viven como secretos de la función (Deno.env), NUNCA en la app.
+// Puerta de enlace a LLMs GRATUITOS, con fallback entre proveedores y entre
+// modelos del mismo proveedor. Modo privacidad por defecto.
+// Las API keys viven como secretos (Deno.env), NUNCA en la app ni el repo.
 //
-// Todos los proveedores usan API compatible con OpenAI (chat/completions),
-// así que es un solo camino de código cambiando baseURL / modelo / key.
+// OpenRouter se fuerza a enrutar solo a proveedores que NO recolectan datos
+// (provider.data_collection = "deny").
 //
-// Proveedores free soportados (se usa el primero que tenga key configurada,
-// y si falla por cuota/caída, pasa al siguiente):
-//   - OpenRouter (modelos :free)   OPENROUTER_API_KEY
-//   - NVIDIA NIM                   NVIDIA_API_KEY
-//   - Groq                         GROQ_API_KEY
-//   - Google Gemini (endpoint OpenAI-compat)  GEMINI_API_KEY
+// Diagnóstico: enviar { "list_models": true } devuelve los modelos disponibles
+// para cada proveedor configurado (útil porque cada cuenta ve un set distinto).
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 
 const CORS = {
@@ -19,9 +16,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-// noTrain = el proveedor NO usa los datos de la API para entrenar.
-// Para contenido de usuarios se usan SOLO proveedores noTrain (modo privacidad).
-// extraBody = campos extra que se agregan al cuerpo de la petición.
+// model puede ser una lista separada por comas: se prueba cada uno en orden.
 type Provider = {
   name: string;
   url: string;
@@ -36,16 +31,16 @@ const PROVIDERS: Provider[] = [
     name: 'groq',
     url: 'https://api.groq.com/openai/v1/chat/completions',
     keyEnv: 'GROQ_API_KEY',
-    model: Deno.env.get('GROQ_MODEL') ?? 'llama-3.3-70b-versatile',
-    noTrain: true, // Groq declara que no entrena con datos de la API.
+    // Modelos de chat que no entrenan con datos. El set exacto depende de la
+    // cuenta (usar { list_models: true } para ver los disponibles).
+    model: Deno.env.get('GROQ_MODEL') ?? 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b',
+    noTrain: true,
   },
   {
     name: 'openrouter',
     url: 'https://openrouter.ai/api/v1/chat/completions',
     keyEnv: 'OPENROUTER_API_KEY',
     model: Deno.env.get('OPENROUTER_MODEL') ?? 'meta-llama/llama-3.3-70b-instruct:free',
-    // Forzamos enrutado SOLO a proveedores que no recolectan/entrenan con datos.
-    // Por eso lo tratamos como noTrain (salvo que explícitamente se apague).
     noTrain: Deno.env.get('OPENROUTER_NOTRAIN') !== 'false',
     extraBody: { provider: { data_collection: 'deny' } },
   },
@@ -61,7 +56,7 @@ const PROVIDERS: Provider[] = [
     url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
     keyEnv: 'GEMINI_API_KEY',
     model: Deno.env.get('GEMINI_MODEL') ?? 'gemini-2.0-flash',
-    noTrain: false, // El tier gratuito de Gemini SÍ usa datos; nunca para contenido personal.
+    noTrain: false,
   },
 ];
 
@@ -73,6 +68,32 @@ const TONE_SYSTEM =
   'sin acusaciones, sarcasmo ni lenguaje hostil. Mantén la intención y los datos ' +
   '(fechas, montos). Responde SOLO con el mensaje reescrito, en español de Chile.';
 
+async function callModel(
+  p: Provider,
+  model: string,
+  messages: Msg[],
+): Promise<{ ok: true; text: string } | { ok: false; err: string }> {
+  try {
+    const res = await fetch(p.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${Deno.env.get(p.keyEnv)}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://amor-nine-eta.vercel.app',
+        'X-Title': 'AMOR',
+      },
+      body: JSON.stringify({ model, messages, temperature: 0.4, max_tokens: 800, ...(p.extraBody ?? {}) }),
+    });
+    if (!res.ok) return { ok: false, err: `HTTP ${res.status} ${(await res.text()).slice(0, 120)}` };
+    const data = await res.json();
+    const text: string | undefined = data?.choices?.[0]?.message?.content;
+    if (!text) return { ok: false, err: 'respuesta vacia' };
+    return { ok: true, text };
+  } catch (e) {
+    return { ok: false, err: (e as Error).message };
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
@@ -82,17 +103,35 @@ Deno.serve(async (req) => {
     text?: string;
     messages?: Msg[];
     system?: string;
-    privacy?: boolean; // true (def.): solo proveedores que no entrenan con datos.
+    privacy?: boolean;
+    list_models?: boolean;
   };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'JSON inválido' }, 400);
   }
-  // Por defecto, modo privacidad ON (protege datos de usuarios).
-  const privacy = body.privacy !== false;
 
-  // Construcción de mensajes según la tarea.
+  // Diagnóstico: modelos disponibles por proveedor configurado.
+  if (body.list_models) {
+    const out: Record<string, unknown> = {};
+    for (const p of PROVIDERS) {
+      if (!Deno.env.get(p.keyEnv)) continue;
+      try {
+        const r = await fetch(p.url.replace('/chat/completions', '/models'), {
+          headers: { Authorization: `Bearer ${Deno.env.get(p.keyEnv)}` },
+        });
+        const d = await r.json();
+        out[p.name] = (d?.data ?? []).map((m: { id: string }) => m.id);
+      } catch (e) {
+        out[p.name] = `error: ${(e as Error).message}`;
+      }
+    }
+    return json({ models: out });
+  }
+
+  const privacy = body.privacy !== false; // modo privacidad ON por defecto
+
   let messages: Msg[];
   if (body.messages?.length) {
     messages = body.messages;
@@ -117,11 +156,9 @@ Deno.serve(async (req) => {
     return json(
       {
         error: privacy
-          ? 'Modo privacidad: no hay proveedor que garantice no-entrenamiento con los datos. ' +
-            'Configura GROQ_API_KEY (no entrena), o marca OPENROUTER_NOTRAIN/NVIDIA_NOTRAIN=true ' +
-            'si en esa cuenta desactivaste el logging.'
-          : 'No hay proveedores de IA configurados. Agrega al menos una API key gratuita ' +
-            '(OPENROUTER_API_KEY, NVIDIA_API_KEY, GROQ_API_KEY o GEMINI_API_KEY) en los secretos.',
+          ? 'Modo privacidad: no hay proveedor que garantice no-entrenamiento. Configura ' +
+            'GROQ_API_KEY, o OPENROUTER_API_KEY (ya enruta con data_collection=deny).'
+          : 'No hay proveedores de IA configurados. Agrega una API key gratuita en los secretos.',
       },
       503,
     );
@@ -129,40 +166,12 @@ Deno.serve(async (req) => {
 
   const errors: string[] = [];
   for (const p of configured) {
-    try {
-      const res = await fetch(p.url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${Deno.env.get(p.keyEnv)}`,
-          'Content-Type': 'application/json',
-          // OpenRouter recomienda estos headers (opcionales).
-          'HTTP-Referer': 'https://amor-nine-eta.vercel.app',
-          'X-Title': 'AMOR',
-        },
-        body: JSON.stringify({
-          model: p.model,
-          messages,
-          temperature: 0.4,
-          max_tokens: 800,
-          ...(p.extraBody ?? {}),
-        }),
-      });
-      if (!res.ok) {
-        errors.push(`${p.name}: HTTP ${res.status} ${(await res.text()).slice(0, 120)}`);
-        continue;
-      }
-      const data = await res.json();
-      const text: string | undefined = data?.choices?.[0]?.message?.content;
-      if (!text) {
-        errors.push(`${p.name}: respuesta vacía`);
-        continue;
-      }
-      return json({ provider: p.name, model: p.model, text });
-    } catch (e) {
-      errors.push(`${p.name}: ${(e as Error).message}`);
+    for (const model of p.model.split(',').map((m) => m.trim()).filter(Boolean)) {
+      const r = await callModel(p, model, messages);
+      if (r.ok) return json({ provider: p.name, model, privacy, text: r.text });
+      errors.push(`${p.name}/${model}: ${r.err}`);
     }
   }
-
   return json({ error: 'Todos los proveedores fallaron', detail: errors }, 502);
 });
 
