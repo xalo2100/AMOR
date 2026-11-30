@@ -21,18 +21,23 @@ function AuthGate() {
   const segments = useSegments();
   const router = useRouter();
 
+  const inAuth = segments[0] === '(auth)';
+  const inInvite = segments[0] === 'invitacion';
+  // Sin sesión y en una ruta protegida → hay que redirigir al login.
+  const mustRedirectToLogin = !session && !inAuth && !inInvite;
+
   React.useEffect(() => {
     if (loading) return;
-    const inAuth = segments[0] === '(auth)';
-    const inInvite = segments[0] === 'invitacion';
-    if (!session && !inAuth && !inInvite) {
+    if (mustRedirectToLogin) {
       router.replace('/(auth)/login');
     } else if (session && inAuth) {
       router.replace('/(tabs)');
     }
-  }, [session, loading, segments, router]);
+  }, [session, loading, mustRedirectToLogin, inAuth, router]);
 
-  if (loading) {
+  // No montar las tabs (ni el menú inferior) mientras no haya sesión:
+  // mostramos un loader hasta que el redirect al login ocurra.
+  if (loading || mustRedirectToLogin) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
         <ActivityIndicator color={colors.primary} />
