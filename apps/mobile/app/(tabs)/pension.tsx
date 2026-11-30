@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { Body, Button, Card, H2, Muted, Screen, Title } from '@/components/ui';
+import { exportSupportReport } from '@/features/report/pdf';
 import { useActiveFamily } from '@/features/family/ActiveFamilyContext';
 import {
   complianceRate,
@@ -66,10 +67,14 @@ export default function Pension() {
             </Muted>
             <View style={{ height: spacing.sm }} />
             <Button
-              title="Actualizar acuerdo"
-              variant="ghost"
-              onPress={() => {
-                // Reabrir el acuerdo: crear uno nuevo supera al anterior.
+              title="Exportar informe (PDF)"
+              variant="secondary"
+              onPress={async () => {
+                try {
+                  await exportSupportReport(activeFamily, payments);
+                } catch (e: any) {
+                  Alert.alert('No se pudo exportar', e?.message ?? 'Intenta de nuevo.');
+                }
               }}
             />
           </Card>
