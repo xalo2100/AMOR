@@ -10,7 +10,7 @@ const config: ExpoConfig = {
   newArchEnabled: true,
   splash: {
     resizeMode: 'contain',
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#F9F8F5',
   },
   ios: {
     supportsTablet: true,
@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'app.amor.coparentalidad',
-    adaptiveIcon: { backgroundColor: '#FFF7F2' },
+    adaptiveIcon: { backgroundColor: '#F9F8F5' },
   },
   web: {
     bundler: 'metro',

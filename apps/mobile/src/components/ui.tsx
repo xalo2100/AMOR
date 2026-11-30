@@ -1,4 +1,4 @@
-// Componentes UI base — cálidos y consistentes.
+// Componentes UI base — sistema "Serene Co-Parenting".
 import React from 'react';
 import {
   ActivityIndicator,
@@ -10,7 +10,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, fonts, radius, shadow, spacing, typography } from '@/theme';
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[styles.screen, style]}>{children}</View>;
@@ -48,14 +48,7 @@ type ButtonProps = {
   style?: ViewStyle;
 };
 
-export function Button({
-  title,
-  onPress,
-  variant = 'primary',
-  loading,
-  disabled,
-  style,
-}: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', loading, disabled, style }: ButtonProps) {
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -78,7 +71,8 @@ export function Button({
           style={[
             styles.btnText,
             variant === 'primary' && { color: colors.textOnPrimary },
-            (variant === 'secondary' || variant === 'ghost') && { color: colors.primary },
+            variant === 'secondary' && { color: colors.secondaryText },
+            variant === 'ghost' && { color: colors.primary },
           ]}
         >
           {title}
@@ -89,13 +83,7 @@ export function Button({
 }
 
 export function Input(props: TextInputProps) {
-  return (
-    <TextInput
-      placeholderTextColor={colors.textMuted}
-      style={styles.input}
-      {...props}
-    />
-  );
+  return <TextInput placeholderTextColor={colors.textMuted} style={styles.input} {...props} />;
 }
 
 export function Badge({
@@ -105,12 +93,11 @@ export function Badge({
   label: string;
   tone?: 'warning' | 'success' | 'info';
 }) {
-  const bg =
-    tone === 'success' ? colors.successSoft : tone === 'info' ? colors.infoSoft : colors.warningSoft;
+  const bg = tone === 'success' ? colors.successSoft : tone === 'info' ? colors.infoSoft : colors.warningSoft;
   const fg = tone === 'success' ? colors.success : tone === 'info' ? colors.info : colors.warning;
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
-      <Text style={{ color: fg, fontWeight: '600', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: fg, fontFamily: fonts.semibold, fontSize: 12 }}>{label}</Text>
     </View>
   );
 }
@@ -124,35 +111,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     marginBottom: spacing.md,
+    ...shadow,
   },
   btn: {
-    height: 50,
-    borderRadius: radius.md,
+    minHeight: 52,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
   },
   btnPrimary: { backgroundColor: colors.primary },
-  btnSecondary: { backgroundColor: colors.primarySoft },
+  btnSecondary: { backgroundColor: colors.secondarySoft },
   btnGhost: { backgroundColor: 'transparent' },
   btnDisabled: { opacity: 0.5 },
   btnPressed: { opacity: 0.85 },
-  btnText: { fontSize: 16, fontWeight: '600' },
+  btnText: { fontSize: 16, fontFamily: fonts.semibold },
   input: {
-    height: 50,
+    minHeight: 52,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.border,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    paddingVertical: 14,
+    backgroundColor: colors.surfaceAlt,
     color: colors.text,
     fontSize: 16,
+    fontFamily: fonts.regular,
     marginBottom: spacing.md,
   },
   badge: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     borderRadius: radius.pill,
   },
 });
