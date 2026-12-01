@@ -43,6 +43,8 @@ export default function Inicio() {
         {isAdmin && (
           <Button title="Abrir panel de administración" variant="secondary" onPress={() => router.push('/admin')} />
         )}
+        <View style={{ height: spacing.lg }} />
+        <Button title="Cerrar sesión" variant="ghost" onPress={signOut} />
       </ScrollView>
     );
   }
