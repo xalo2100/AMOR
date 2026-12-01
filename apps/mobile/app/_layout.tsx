@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -35,16 +35,20 @@ function AuthGate() {
     }
   }, [session, loading, mustRedirectToLogin, inAuth, router]);
 
-  // No montar las tabs (ni el menú inferior) mientras no haya sesión:
-  // mostramos un loader hasta que el redirect al login ocurra.
-  if (loading || mustRedirectToLogin) {
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
-  return <Slot />;
+  // IMPORTANTE: siempre renderizar <Slot/> para que el navegador esté montado
+  // (si no, router.replace lanza "navigate before mounting"). Para que el menú
+  // inferior no se vea mientras no hay sesión, cubrimos todo con un loader.
+  const showOverlay = loading || mustRedirectToLogin;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <Slot />
+      {showOverlay && (
+        <View style={[StyleSheet.absoluteFillObject, { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }]}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      )}
+    </View>
+  );
 }
 
 export default function RootLayout() {
