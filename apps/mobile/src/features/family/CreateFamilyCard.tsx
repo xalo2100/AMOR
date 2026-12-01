@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
+import { View } from 'react-native';
 import { Body, Button, Card, H2, Input, Label } from '@/components/ui';
+import { colors, radius, spacing } from '@/theme';
 import { useCreateFamily } from './api';
 
 // Crear el "caso". El modo arranca en 'colaborativo' (fase 1: solo en datos).
@@ -8,16 +9,19 @@ export function CreateFamilyCard() {
   const createFamily = useCreateFamily();
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   const onSubmit = async () => {
-    if (!name.trim() || !displayName.trim()) {
-      Alert.alert('Faltan datos', 'Completa tu nombre y el nombre de la familia.');
+    setError(null);
+    if (!displayName.trim() || !name.trim()) {
+      setError('Completa tu nombre y el nombre de la familia.');
       return;
     }
     try {
       await createFamily.mutateAsync({ name: name.trim(), displayName: displayName.trim() });
+      // Al crear, ActiveFamilyContext la selecciona y la pantalla cambia sola.
     } catch (e: any) {
-      Alert.alert('No se pudo crear', e.message ?? 'Intenta de nuevo.');
+      setError(e?.message ?? 'No se pudo crear. Intenta de nuevo.');
     }
   };
 
@@ -28,6 +32,21 @@ export function CreateFamilyCard() {
         Un espacio neutral para organizar lo de tus hijos. Luego invitas al otro
         progenitor.
       </Body>
+
+      {error && (
+        <View
+          style={{
+            backgroundColor: colors.warningSoft,
+            borderColor: colors.warning,
+            borderWidth: 1,
+            borderRadius: radius.md,
+            padding: spacing.md,
+            marginBottom: spacing.md,
+          }}
+        >
+          <Body style={{ color: colors.warning }}>{error}</Body>
+        </View>
+      )}
 
       <Label>Tu nombre</Label>
       <Input placeholder="Ej: Camila" value={displayName} onChangeText={setDisplayName} />
